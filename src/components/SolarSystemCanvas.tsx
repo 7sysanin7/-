@@ -1,5 +1,6 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect, useCallback, useState } from "react";
 import { PLANETS, PlanetData } from "../data/planets";
+import { calculatePlanetPositions, PlanetRealPosition } from "../utils/planetPositions";
 
 interface SolarSystemCanvasProps {
   isPlaying: boolean;
@@ -8,6 +9,8 @@ interface SolarSystemCanvasProps {
   onSelectPlanet: (planet: PlanetData | null) => void;
   hoveredPlanet: PlanetData | null;
   onHoverPlanet: (planet: PlanetData | null) => void;
+  useRealPositions: boolean;
+  currentDate: Date;
 }
 
 export default function SolarSystemCanvas({
@@ -17,24 +20,17 @@ export default function SolarSystemCanvas({
   onSelectPlanet,
   hoveredPlanet,
   onHoverPlanet,
+  useRealPositions,
+  currentDate,
 }: SolarSystemCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number>(0);
   const timeRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
+  const simDateRef = useRef<Date>(new Date(currentDate));
   const starsRef = useRef<{ x: number; y: number; size: number; opacity: number }[]>([]);
   const sizeRef = useRef({ width: 0, height: 0 });
-
-  const getPlanetPosition = useCallback(
-    (planet: PlanetData, time: number, centerX: number, centerY: number) => {
-      const angularSpeed = (2 * Math.PI) / (planet.orbitalPeriod * 0.5);
-      const angle = time * angularSpeed;
-      const x = centerX + planet.displayDistance * Math.cos(angle);
-      const y = centerY + planet.displayDistance * 0.4 * Math.sin(angle);
-      return { x, y, angle };
-    },
-    []
-  );
+  const realPositionsRef = useRef<PlanetRealPosition[]>([]);
 
   const generateStars = useCallback((width: number, height: number) => {
     const stars = [];
@@ -48,6 +44,27 @@ export default function SolarSystemCanvas({
     }
     starsRef.current = stars;
   }, []);
+
+  const getPlanetDisplayPosition = useCallback(
+    (planet: PlanetData, index: number, centerX: number, centerY: number) => {
+      if (useRealPositions && realPositionsRef.current.length > 0) {
+        const pos = realPositionsRef.current[index];
+        if (pos) {
+          const angle = pos.angle;
+          const x = centerX + planet.displayDistance * Math.cos(angle);
+          const y = centerY + planet.displayDistance * 0.4 * Math.sin(angle);
+          return { x, y, angle };
+        }
+      }
+      // Fallback: animated positions
+      const angularSpeed = (2 * Math.PI) / (planet.orbitalPeriod * 0.5);
+      const angle = timeRef.current * angularSpeed;
+      const x = centerX + planet.displayDistance * Math.cos(angle);
+      const y = centerY + planet.displayDistance * 0.4 * Math.sin(angle);
+      return { x, y, angle };
+    },
+    [useRealPositions]
+  );
 
   const drawPlanet = (
     ctx: CanvasRenderingContext2D,
@@ -70,14 +87,13 @@ export default function SolarSystemCanvas({
       ctx.fill();
     }
 
-    // Saturn's rings (draw behind if needed)
+    // Saturn's rings
     if (planet.name === "Saturn") {
       ctx.beginPath();
       ctx.ellipse(x, y, radius * 2.2, radius * 0.5, -0.3, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(232, 208, 136, 0.5)";
       ctx.lineWidth = 2.5;
       ctx.stroke();
-
       ctx.beginPath();
       ctx.ellipse(x, y, radius * 1.8, radius * 0.4, -0.3, 0, Math.PI * 2);
       ctx.strokeStyle = "rgba(200, 180, 120, 0.3)";
@@ -87,12 +103,7 @@ export default function SolarSystemCanvas({
 
     // Planet body
     const gradient = ctx.createRadialGradient(
-      x - radius * 0.3,
-      y - radius * 0.3,
-      0,
-      x,
-      y,
-      radius
+      x - radius * 0.3, y - radius * 0.3, 0, x, y, radius
     );
     gradient.addColorStop(0, planet.gradient[0]);
     gradient.addColorStop(1, planet.gradient[1]);
@@ -102,7 +113,7 @@ export default function SolarSystemCanvas({
     ctx.fillStyle = gradient;
     ctx.fill();
 
-    // Earth - add a slight green/blue detail
+    // Earth detail
     if (planet.name === "Earth") {
       ctx.beginPath();
       ctx.arc(x + radius * 0.2, y - radius * 0.1, radius * 0.3, 0, Math.PI * 2);
@@ -113,16 +124,14 @@ export default function SolarSystemCanvas({
     // Jupiter bands
     if (planet.name === "Jupiter") {
       for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(160, 100, 50, ${0.15 + Math.abs(i) * 0.05})`;
-        ctx.lineWidth = 1;
         const bandY = y + i * radius * 0.3;
+        ctx.beginPath();
         ctx.moveTo(x - radius * 0.8, bandY);
         ctx.lineTo(x + radius * 0.8, bandY);
+        ctx.strokeStyle = `rgba(160, 100, 50, ${0.15 + Math.abs(i) * 0.05})`;
+        ctx.lineWidth = 1;
         ctx.stroke();
       }
-      // Great Red Spot
       ctx.beginPath();
       ctx.ellipse(x + radius * 0.3, y + radius * 0.2, radius * 0.25, radius * 0.15, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(200, 80, 50, 0.4)";
@@ -161,12 +170,21 @@ export default function SolarSystemCanvas({
       const centerX = width / 2;
       const centerY = height / 2;
 
-      // Update time
+      // Update time and simulation date
       if (isPlaying) {
         const delta = timestamp - lastTimeRef.current;
         timeRef.current += delta * speed * 0.001;
+        // Advance simulation date
+        const msPerDay = 86400000;
+        const daysToAdd = (delta * speed * 0.001) / (0.5) * (365 / (2 * Math.PI)) * 0.01;
+        simDateRef.current = new Date(simDateRef.current.getTime() + daysToAdd * msPerDay);
       }
       lastTimeRef.current = timestamp;
+
+      // Calculate real positions if needed
+      if (useRealPositions) {
+        realPositionsRef.current = calculatePlanetPositions(simDateRef.current);
+      }
 
       const time = timeRef.current;
 
@@ -175,7 +193,7 @@ export default function SolarSystemCanvas({
       ctx.fillStyle = "#0a0a1a";
       ctx.fillRect(0, 0, width, height);
 
-      // Draw nebula background effect
+      // Nebula background
       const nebula1 = ctx.createRadialGradient(width * 0.2, height * 0.3, 0, width * 0.2, height * 0.3, width * 0.4);
       nebula1.addColorStop(0, "rgba(30, 10, 60, 0.3)");
       nebula1.addColorStop(1, "transparent");
@@ -188,7 +206,7 @@ export default function SolarSystemCanvas({
       ctx.fillStyle = nebula2;
       ctx.fillRect(0, 0, width, height);
 
-      // Draw stars
+      // Stars
       starsRef.current.forEach((star) => {
         const twinkle = Math.sin(time * 1.5 + star.x * 0.01) * 0.3 + 0.7;
         ctx.beginPath();
@@ -197,27 +215,17 @@ export default function SolarSystemCanvas({
         ctx.fill();
       });
 
-      // Draw orbit paths
+      // Orbit paths
       PLANETS.forEach((planet) => {
         ctx.beginPath();
-        ctx.ellipse(
-          centerX,
-          centerY,
-          planet.displayDistance,
-          planet.displayDistance * 0.4,
-          0,
-          0,
-          Math.PI * 2
-        );
+        ctx.ellipse(centerX, centerY, planet.displayDistance, planet.displayDistance * 0.4, 0, 0, Math.PI * 2);
         const isHighlighted = selectedPlanet === planet || hoveredPlanet === planet;
-        ctx.strokeStyle = isHighlighted
-          ? `rgba(${hexToRgb(planet.color)}, 0.3)`
-          : "rgba(255, 255, 255, 0.07)";
+        ctx.strokeStyle = isHighlighted ? `${planet.color}44` : "rgba(255, 255, 255, 0.07)";
         ctx.lineWidth = isHighlighted ? 1.5 : 0.5;
         ctx.stroke();
       });
 
-      // Draw Sun glow (outer)
+      // Sun glow
       const sunGlow = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 60);
       sunGlow.addColorStop(0, "rgba(253, 184, 19, 0.3)");
       sunGlow.addColorStop(0.4, "rgba(253, 184, 19, 0.1)");
@@ -227,7 +235,7 @@ export default function SolarSystemCanvas({
       ctx.fillStyle = sunGlow;
       ctx.fill();
 
-      // Draw Sun corona
+      // Sun corona
       const corona = ctx.createRadialGradient(centerX, centerY, 18, centerX, centerY, 40);
       corona.addColorStop(0, "rgba(255, 200, 50, 0.2)");
       corona.addColorStop(1, "rgba(255, 150, 0, 0)");
@@ -236,15 +244,8 @@ export default function SolarSystemCanvas({
       ctx.fillStyle = corona;
       ctx.fill();
 
-      // Draw Sun
-      const sunGradient = ctx.createRadialGradient(
-        centerX - 4,
-        centerY - 4,
-        0,
-        centerX,
-        centerY,
-        22
-      );
+      // Sun
+      const sunGradient = ctx.createRadialGradient(centerX - 4, centerY - 4, 0, centerX, centerY, 22);
       sunGradient.addColorStop(0, "#fff8e0");
       sunGradient.addColorStop(0.2, "#FDB813");
       sunGradient.addColorStop(0.6, "#FF8C00");
@@ -254,27 +255,29 @@ export default function SolarSystemCanvas({
       ctx.fillStyle = sunGradient;
       ctx.fill();
 
-      // Calculate all planet positions
-      const planetPositions = PLANETS.map((planet) => {
-        const pos = getPlanetPosition(planet, time, centerX, centerY);
+      // Calculate planet positions
+      const planetPositions = PLANETS.map((planet, index) => {
+        const pos = getPlanetDisplayPosition(planet, index, centerX, centerY);
         return { planet, ...pos };
       });
 
-      // Draw planets behind the sun first (sorted by y for pseudo-3D)
-      const behindSun = planetPositions.filter((p) => Math.sin(p.angle) < 0);
-      const frontSun = planetPositions.filter((p) => Math.sin(p.angle) >= 0);
+      // Draw planets behind sun
+      planetPositions
+        .filter((p) => Math.sin(p.angle) < 0)
+        .forEach(({ planet, x, y }) => {
+          drawPlanet(ctx, planet, x, y, selectedPlanet === planet, hoveredPlanet === planet);
+        });
 
-      behindSun.forEach(({ planet, x, y }) => {
-        drawPlanet(ctx, planet, x, y, selectedPlanet === planet, hoveredPlanet === planet);
-      });
-
-      frontSun.forEach(({ planet, x, y }) => {
-        drawPlanet(ctx, planet, x, y, selectedPlanet === planet, hoveredPlanet === planet);
-      });
+      // Draw planets in front of sun
+      planetPositions
+        .filter((p) => Math.sin(p.angle) >= 0)
+        .forEach(({ planet, x, y }) => {
+          drawPlanet(ctx, planet, x, y, selectedPlanet === planet, hoveredPlanet === planet);
+        });
 
       animationRef.current = requestAnimationFrame(draw);
     },
-    [isPlaying, speed, selectedPlanet, hoveredPlanet, getPlanetPosition]
+    [isPlaying, speed, selectedPlanet, hoveredPlanet, getPlanetDisplayPosition, useRealPositions]
   );
 
   const handleCanvasClick = useCallback(
@@ -289,16 +292,12 @@ export default function SolarSystemCanvas({
       const { width, height } = sizeRef.current;
       const centerX = width / 2;
       const centerY = height / 2;
-      const time = timeRef.current;
 
-      // Check planet clicks
-      for (const planet of PLANETS) {
-        const angularSpeed = (2 * Math.PI) / (planet.orbitalPeriod * 0.5);
-        const angle = time * angularSpeed;
-        const px = centerX + planet.displayDistance * Math.cos(angle);
-        const py = centerY + planet.displayDistance * 0.4 * Math.sin(angle);
+      for (let i = 0; i < PLANETS.length; i++) {
+        const planet = PLANETS[i];
+        const pos = getPlanetDisplayPosition(planet, i, centerX, centerY);
 
-        const dist = Math.sqrt((clickX - px) ** 2 + (clickY - py) ** 2);
+        const dist = Math.sqrt((clickX - pos.x) ** 2 + (clickY - pos.y) ** 2);
         const hitRadius = Math.max(planet.displayRadius + 10, 18);
 
         if (dist < hitRadius) {
@@ -306,10 +305,9 @@ export default function SolarSystemCanvas({
           return;
         }
       }
-
       onSelectPlanet(null);
     },
-    [onSelectPlanet, selectedPlanet]
+    [onSelectPlanet, selectedPlanet, getPlanetDisplayPosition]
   );
 
   const handleCanvasMouseMove = useCallback(
@@ -324,17 +322,14 @@ export default function SolarSystemCanvas({
       const { width, height } = sizeRef.current;
       const centerX = width / 2;
       const centerY = height / 2;
-      const time = timeRef.current;
 
       let foundPlanet: PlanetData | null = null;
 
-      for (const planet of PLANETS) {
-        const angularSpeed = (2 * Math.PI) / (planet.orbitalPeriod * 0.5);
-        const angle = time * angularSpeed;
-        const px = centerX + planet.displayDistance * Math.cos(angle);
-        const py = centerY + planet.displayDistance * 0.4 * Math.sin(angle);
+      for (let i = 0; i < PLANETS.length; i++) {
+        const planet = PLANETS[i];
+        const pos = getPlanetDisplayPosition(planet, i, centerX, centerY);
 
-        const dist = Math.sqrt((mouseX - px) ** 2 + (mouseY - py) ** 2);
+        const dist = Math.sqrt((mouseX - pos.x) ** 2 + (mouseY - pos.y) ** 2);
         const hitRadius = Math.max(planet.displayRadius + 10, 18);
 
         if (dist < hitRadius) {
@@ -346,8 +341,13 @@ export default function SolarSystemCanvas({
       onHoverPlanet(foundPlanet);
       canvas.style.cursor = foundPlanet ? "pointer" : "default";
     },
-    [onHoverPlanet]
+    [onHoverPlanet, getPlanetDisplayPosition]
   );
+
+  // Update simDate when currentDate changes externally
+  useEffect(() => {
+    simDateRef.current = new Date(currentDate);
+  }, [currentDate]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -366,7 +366,6 @@ export default function SolarSystemCanvas({
 
     resize();
     window.addEventListener("resize", resize);
-
     lastTimeRef.current = performance.now();
     animationRef.current = requestAnimationFrame(draw);
 
@@ -384,10 +383,4 @@ export default function SolarSystemCanvas({
       onMouseMove={handleCanvasMouseMove}
     />
   );
-}
-
-function hexToRgb(hex: string): string {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  if (!result) return "255, 255, 255";
-  return `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}`;
 }

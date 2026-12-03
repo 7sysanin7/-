@@ -1,7 +1,8 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import SolarSystemCanvas from "./components/SolarSystemCanvas";
 import PlanetInfo from "./components/PlanetInfo";
 import Controls from "./components/Controls";
+import SpaceMap from "./components/SpaceMap";
 import { PLANETS, PlanetData } from "./data/planets";
 
 export default function App() {
@@ -9,6 +10,18 @@ export default function App() {
   const [speed, setSpeed] = useState(1);
   const [selectedPlanet, setSelectedPlanet] = useState<PlanetData | null>(null);
   const [hoveredPlanet, setHoveredPlanet] = useState<PlanetData | null>(null);
+  const [useRealPositions, setUseRealPositions] = useState(true);
+  const [currentDate, setCurrentDate] = useState(new Date());
+  const [showSpaceMap, setShowSpaceMap] = useState(false);
+  const [clockTime, setClockTime] = useState(new Date());
+
+  // Update clock every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setClockTime(new Date());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleTogglePlay = useCallback(() => {
     setIsPlaying((prev) => !prev);
@@ -26,6 +39,31 @@ export default function App() {
     setHoveredPlanet(planet);
   }, []);
 
+  const handleToggleRealPositions = useCallback(() => {
+    setUseRealPositions((prev) => !prev);
+  }, []);
+
+  const formatClock = (date: Date) => {
+    return date.toLocaleTimeString("ru-RU", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  };
+
+  const formatDate = (date: Date) => {
+    return date.toLocaleDateString("ru-RU", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  if (showSpaceMap) {
+    return <SpaceMap onClose={() => setShowSpaceMap(false)} />;
+  }
+
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#0a0a1a]">
       {/* Canvas */}
@@ -36,7 +74,28 @@ export default function App() {
         onSelectPlanet={handleSelectPlanet}
         hoveredPlanet={hoveredPlanet}
         onHoverPlanet={handleHoverPlanet}
+        useRealPositions={useRealPositions}
+        currentDate={currentDate}
       />
+
+      {/* Clock - Top Left */}
+      <div className="absolute top-4 left-4 z-10 glass-panel px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="text-2xl">🕐</div>
+          <div>
+            <p className="text-lg font-mono font-bold text-white tracking-wider">
+              {formatClock(clockTime)}
+            </p>
+            <p className="text-xs text-gray-400">{formatDate(clockTime)}</p>
+          </div>
+        </div>
+        {useRealPositions && (
+          <p className="text-[10px] text-indigo-300 mt-1 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+            Реальные позиции планет
+          </p>
+        )}
+      </div>
 
       {/* Header */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10">
@@ -46,6 +105,38 @@ export default function App() {
         <p className="text-center text-xs text-gray-400 mt-1">
           Нажмите на планету для получения информации
         </p>
+      </div>
+
+      {/* Space Map Button - Top Right */}
+      <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+        <button
+          onClick={() => setShowSpaceMap(true)}
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer"
+        >
+          <span className="text-xl group-hover:animate-pulse">🔭</span>
+          <div className="text-left">
+            <p className="text-sm font-medium text-white">Карта космоса</p>
+            <p className="text-[10px] text-gray-400">Созвездия и звёзды</p>
+          </div>
+        </button>
+
+        {/* Real positions toggle */}
+        <button
+          onClick={handleToggleRealPositions}
+          className={`glass-panel px-4 py-2 flex items-center gap-2 transition-all cursor-pointer ${
+            useRealPositions ? "border-indigo-400/50" : ""
+          }`}
+        >
+          <span className="text-lg">🌍</span>
+          <div className="text-left">
+            <p className="text-xs font-medium text-white">
+              {useRealPositions ? "Реальные позиции" : "Анимация"}
+            </p>
+          </div>
+          <div className={`relative w-9 h-5 rounded-full transition-colors ${useRealPositions ? "bg-indigo-500" : "bg-gray-600"}`}>
+            <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow ${useRealPositions ? "left-[18px]" : "left-0.5"}`} />
+          </div>
+        </button>
       </div>
 
       {/* Planet list sidebar */}
@@ -81,7 +172,7 @@ export default function App() {
 
       {/* Hovered planet tooltip (when no planet is selected) */}
       {hoveredPlanet && !selectedPlanet && (
-        <div className="absolute top-20 right-4 z-20">
+        <div className="absolute top-36 right-4 z-20">
           <div className="planet-info-card px-4 py-3">
             <div className="flex items-center gap-2">
               <div

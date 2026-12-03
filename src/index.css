@@ -107,4 +107,20 @@
     0%, 100% { opacity: 0.3; }
     50% { opacity: 1; }
   }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toggle-dot {
+    transition: transform 0.2s ease;
+  }
+
+  .toggle-active .toggle-dot {
+    transform: translateX(16px);
+  }
 }
