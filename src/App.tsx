@@ -3,6 +3,10 @@ import SolarSystemCanvas from "./components/SolarSystemCanvas";
 import PlanetInfo from "./components/PlanetInfo";
 import Controls from "./components/Controls";
 import SpaceMap from "./components/SpaceMap";
+import GalaxyExplorer from "./components/GalaxyExplorer";
+import Astrolabe from "./components/Astrolabe";
+import QuestPanel from "./components/QuestPanel";
+import EventsPanel from "./components/EventsPanel";
 import { PLANETS, PlanetData } from "./data/planets";
 
 export default function App() {
@@ -13,6 +17,10 @@ export default function App() {
   const [useRealPositions, setUseRealPositions] = useState(true);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showSpaceMap, setShowSpaceMap] = useState(false);
+  const [showGalaxy, setShowGalaxy] = useState(false);
+  const [showEvents, setShowEvents] = useState(false);
+  const [showAstrolabe, setShowAstrolabe] = useState(false);
+  const [showQuest, setShowQuest] = useState(false);
   const [clockTime, setClockTime] = useState(new Date());
 
   // Update clock every second
@@ -59,6 +67,22 @@ export default function App() {
       year: "numeric",
     });
   };
+
+  if (showQuest) {
+    return <QuestPanel onClose={() => setShowQuest(false)} />;
+  }
+
+  if (showAstrolabe) {
+    return <Astrolabe onClose={() => setShowAstrolabe(false)} />;
+  }
+
+  if (showEvents) {
+    return <EventsPanel onClose={() => setShowEvents(false)} />;
+  }
+
+  if (showGalaxy) {
+    return <GalaxyExplorer onClose={() => setShowGalaxy(false)} />;
+  }
 
   if (showSpaceMap) {
     return <SpaceMap onClose={() => setShowSpaceMap(false)} />;
@@ -110,6 +134,17 @@ export default function App() {
       {/* Space Map Button - Top Right */}
       <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
         <button
+          onClick={() => setShowGalaxy(true)}
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-cyan-400/30"
+        >
+          <span className="text-xl group-hover:animate-pulse">🚀</span>
+          <div className="text-left">
+            <p className="text-sm font-medium text-white">Корабль по галактике</p>
+            <p className="text-[10px] text-cyan-300/80">Летай и открывай планеты</p>
+          </div>
+        </button>
+
+        <button
           onClick={() => setShowSpaceMap(true)}
           className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer"
         >
@@ -117,6 +152,39 @@ export default function App() {
           <div className="text-left">
             <p className="text-sm font-medium text-white">Карта космоса</p>
             <p className="text-[10px] text-gray-400">Созвездия и звёзды</p>
+          </div>
+        </button>
+
+        <button
+          onClick={() => setShowEvents(true)}
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-amber-400/30"
+        >
+          <span className="text-xl group-hover:animate-pulse">☄️</span>
+          <div className="text-left">
+            <p className="text-sm font-medium text-white">События и кометы</p>
+            <p className="text-[10px] text-amber-300/80">Метеоры, затмения, кометы</p>
+          </div>
+        </button>
+
+        <button
+          onClick={() => setShowAstrolabe(true)}
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-yellow-400/25"
+        >
+          <span className="text-xl group-hover:animate-pulse">🕰️</span>
+          <div className="text-left">
+            <p className="text-sm font-medium text-white">Астролябия</p>
+            <p className="text-[10px] text-yellow-300/80">День и ночь на небе</p>
+          </div>
+        </button>
+
+        <button
+          onClick={() => setShowQuest(true)}
+          className="glass-panel px-4 py-3 flex items-center gap-2 hover:bg-white/10 transition-all group cursor-pointer border-emerald-400/25"
+        >
+          <span className="text-xl group-hover:animate-pulse">🎮</span>
+          <div className="text-left">
+            <p className="text-sm font-medium text-white">Космический квест</p>
+            <p className="text-[10px] text-emerald-300/80">Факты и вопросы</p>
           </div>
         </button>
 
@@ -226,3 +294,4 @@ export default function App() {
     </div>
   );
 }
+
