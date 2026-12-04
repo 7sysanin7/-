@@ -1,8 +1,8 @@
 import { useState, useRef, useCallback, useMemo } from "react";
-import { BRIGHT_STARS, CONSTELLATIONS, DEEP_SPACE_OBJECTS, EXOPLANET_FACTS, Star } from "../data/spaceMap";
+import { BRIGHT_STARS, CONSTELLATIONS, DEEP_SPACE_OBJECTS, Star } from "../data/spaceMap";
 import { ZODIAC, ZodiacSign } from "../data/zodiac";
 
-type ViewMode = "constellations" | "zodiac" | "exoplanets" | "deepSpace";
+type ViewMode = "constellations" | "zodiac" | "deepSpace";
 
 interface TooltipInfo {
   x: number;
@@ -13,7 +13,6 @@ interface TooltipInfo {
 const TABS: { id: ViewMode; label: string; icon: string }[] = [
   { id: "constellations", label: "Созвездия", icon: "⭐" },
   { id: "zodiac", label: "Зодиак", icon: "♈" },
-  { id: "exoplanets", label: "Экзопланеты", icon: "🪐" },
   { id: "deepSpace", label: "Глубокий космос", icon: "🌌" },
 ];
 
@@ -27,7 +26,6 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const [exoIndex, setExoIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const stars = useMemo(() => {
@@ -87,9 +85,6 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
     return "#ffffff";
   };
 
-  const goExo = useCallback((delta: number) => {
-    setExoIndex((i) => (i + delta + EXOPLANET_FACTS.length) % EXOPLANET_FACTS.length);
-  }, []);
 
   const zodiacRing = useMemo(() => buildZodiacRing(), []);
 
@@ -420,53 +415,6 @@ export default function SpaceMap({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      {viewMode === "exoplanets" && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-full max-w-4xl px-4">
-          <div className="flex items-center gap-2">
-            <button onClick={() => goExo(-1)} className="control-btn shrink-0" aria-label="Предыдущая экзопланета">
-              ‹
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {EXOPLANET_FACTS.map((planet, index) => {
-                  const offset = (index - exoIndex + EXOPLANET_FACTS.length) % EXOPLANET_FACTS.length;
-                  const order = offset > EXOPLANET_FACTS.length / 2 ? offset - EXOPLANET_FACTS.length : offset;
-                  const isActive = order === 0;
-                  if (Math.abs(order) > 1) return null;
-                  return (
-                    <button
-                      type="button"
-                      key={planet.name}
-                      onClick={() => setExoIndex(index)}
-                      className={`glass-panel p-3 text-left transition-all ${
-                        isActive ? "ring-1 ring-green-400/60 opacity-100" : "opacity-60 hover:opacity-90"
-                      }`}
-                      aria-current={isActive ? "true" : undefined}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xl">{planet.emoji}</span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-white truncate">{planet.name}</p>
-                          <p className="text-[10px] text-gray-500 truncate">⭐ {planet.star}</p>
-                        </div>
-                      </div>
-                      <p className="text-xs text-gray-400">{planet.distance}</p>
-                      <p className="text-xs text-indigo-300 mt-1">{planet.type}</p>
-                      <p className="text-xs text-gray-300 mt-2">{planet.fun}</p>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="mt-1 text-center text-[11px] text-gray-500">
-                {exoIndex + 1} из {EXOPLANET_FACTS.length} · листайте стрелками
-              </p>
-            </div>
-            <button onClick={() => goExo(1)} className="control-btn shrink-0" aria-label="Следующая экзопланета">
-              ›
-            </button>
-          </div>
-        </div>
-      )}
 
       {viewMode === "constellations" && hoveredConstellation && (
         <div className="absolute bottom-20 left-4 z-30 glass-panel p-4 max-w-xs">

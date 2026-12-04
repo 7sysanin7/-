@@ -436,7 +436,7 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                     <button
                       type="button"
                       onClick={() => handleSelect({ kind: "planet", id: planet.id })}
-                      className="absolute rounded-full transition-transform hover:scale-125"
+                      className="absolute rounded-full transition-[box-shadow,filter] hover:brightness-125 hover:ring-2 hover:ring-white/70"
                       style={{
                         left: 0,
                         top: 0,
@@ -447,7 +447,6 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                         boxShadow: `0 0 ${planet.radius * 2.2}px ${planet.colors[0]}66`,
                       }}
                       aria-label={`${planet.nameRu} — планета звезды ${star.nameRu}`}
-                      title={planet.nameRu}
                     >
                       {planet.ring && (
                         <span
@@ -460,9 +459,11 @@ export default function GalaxyShip({ onLand, dockedKey, shipPosition }: Props) {
                           }}
                         />
                       )}
-                      <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] text-white/75">
-                        {planet.nameRu}
-                      </span>
+                      {star.nameEn !== "Sun" && (
+                        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] text-white/75">
+                          {planet.nameRu}
+                        </span>
+                      )}
                     </button>
                   </div>
                 );

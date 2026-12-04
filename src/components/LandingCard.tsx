@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { SYSTEMS, NEBULA_OBJECTS, encyclopediaFor, exoplanetFacts } from "../data/galaxy";
+import { PLANET_PASSPORTS } from "../data/passports";
 
 export type LandTarget =
   | { kind: "star"; id: string }
@@ -81,6 +82,7 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
       if (!planet) continue;
       const extra = encyclopediaFor(planet.key);
       const exo = exoplanetFacts(planet.key);
+      const rich = PLANET_PASSPORTS[planet.key];
       const passport = [
         { label: "Тип", value: extra ? "Планета Солнечной системы" : "Экзопланета" },
         { label: "Звезда-хозяин", value: system.star.nameRu },
@@ -90,6 +92,15 @@ export default function LandingCard({ target, onClose, onNext }: LandingCardProp
         { label: "Температура", value: extra?.temp ?? "неизвестно" },
         { label: "Масса", value: extra?.mass ?? "похожа на Землю (оценка)" },
       ];
+      if (rich) {
+        passport.push(
+          { label: "Состав", value: rich.composition },
+          { label: "Атмосфера", value: rich.atmosphere },
+          { label: "Полезные ископаемые", value: rich.resources },
+          { label: "Ядро", value: rich.core },
+          { label: "Возраст", value: rich.age }
+        );
+      }
       let facts = planet.facts;
       if (extra) {
         facts = [...facts, ...extra.extraFacts.map((t) => ({ icon: "🔭", text: t }))];

@@ -3,6 +3,13 @@ import { QUEST_STOPS, QuestStop } from "../data/quest";
 
 const KEY = "multitool-cosmos-quest";
 
+const RANKS = [
+  { min: 0, name: "Юнга", icon: "🌱" },
+  { min: 30, name: "Исследователь", icon: "🔭" },
+  { min: 60, name: "Астроном", icon: "🪐" },
+  { min: 90, name: "Капитан", icon: "🚀" },
+];
+
 function loadDone(): string[] {
   try {
     const raw = localStorage.getItem(KEY);
@@ -19,6 +26,9 @@ export default function QuestPanel({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<number | null>(null);
 
   const score = useMemo(() => done.length * 10, [done]);
+  const rank = useMemo(() => [...RANKS].reverse().find((r) => score >= r.min) ?? RANKS[0], [score]);
+  const nextRank = RANKS.find((r) => r.min > score);
+  const streak = done.length;
   const nextIndex = QUEST_STOPS.findIndex((s) => !done.includes(s.id));
   const progress = Math.round((done.length / QUEST_STOPS.length) * 100);
 
@@ -65,15 +75,21 @@ export default function QuestPanel({ onClose }: { onClose: () => void }) {
           <div className="mb-4 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-4 py-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm text-cyan-100">
-                Очки: <b className="text-white">{score}</b>
+                {rank.icon} Звание: <b className="text-white">{rank.name}</b> · очки <b className="text-white">{score}</b>
               </span>
               <span className="text-[11px] text-gray-400">
                 Пройдено станций: {done.length} из {QUEST_STOPS.length}
+                {streak > 1 && <span className="ml-1 text-amber-300">🔥 серия {streak}</span>}
               </span>
             </div>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
               <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-indigo-400 transition-all" style={{ width: `${progress}%` }} />
             </div>
+            {nextRank && (
+              <p className="mt-1 text-[10px] text-cyan-200/70">
+                До звания «{nextRank.name}» осталось {nextRank.min - score} очков
+              </p>
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-[220px_minmax(0,1fr)]">

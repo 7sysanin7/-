@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { PlanetData, SUN_DATA } from "../data/planets";
 import { PLANET_MOONS, PLANET_PROBES, SUN_PROBES } from "../data/moonsProbes";
+import { PLANET_PASSPORTS, SUN_PROFILE } from "../data/passports";
 
 interface PlanetInfoProps {
   planet: PlanetData | null;
@@ -17,6 +18,7 @@ export default function PlanetInfo({ planet, onClose }: PlanetInfoProps) {
 
   if (!planet) return null;
 
+  const passport = PLANET_PASSPORTS[planet.name];
   const formatNumber = (n: number) => n.toLocaleString("ru-RU");
 
   return (
@@ -80,6 +82,19 @@ export default function PlanetInfo({ planet, onClose }: PlanetInfoProps) {
           <InfoRow icon="⚖️" label="Масса" value={planet.mass} />
           <InfoRow icon="🧲" label="Гравитация" value={planet.gravity} />
           <InfoRow icon="🕐" label="Сутки" value={planet.dayLength} />
+
+          {passport && (
+            <>
+              <InfoRow icon="🧱" label="Состав" value={passport.composition} />
+              <InfoRow icon="🌫️" label="Атмосфера" value={passport.atmosphere} />
+              <InfoRow icon="⛏️" label="Полезные ископаемые" value={passport.resources} />
+              <InfoRow icon="🌋" label="Ядро" value={passport.core} />
+              <InfoRow icon="🕰️" label="Возраст" value={passport.age} />
+              <div className="rounded-lg bg-amber-400/10 px-2.5 py-2 text-[11px] leading-5 text-amber-100">
+                💡 {passport.fun}
+              </div>
+            </>
+          )}
 
           {planet.interestingFeatures.length > 0 && (
             <div className="pt-2">
